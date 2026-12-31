@@ -1,0 +1,20 @@
+[build-system]
+requires=["setuptools>=61"]
+build-backend="setuptools.build_meta"
+
+[project]
+name="ai-voice-call-centre"
+version="1.0.0"
+description="AI voice call-centre platform: campaigns, priority queue + skill routing, compliance gates (DND/consent/calling hours), transcript sentiment/intent/QA analysis, simulated calls, analytics"
+readme="README.md"
+requires-python=">=3.10"
+license={text="MIT"}
+authors=[{name="Arun Patil"}]
+keywords=["call-centre","voice-ai","campaigns","compliance","qa-scoring"]
+dependencies=[]
+
+[project.scripts]
+voice-call-centre="voice_call_centre.cli:main"
+
+[tool.setuptools.packages.find]
+include=["voice_call_centre*"]
