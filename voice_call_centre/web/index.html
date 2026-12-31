@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Voice Call Centre</title><style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0b1220;color:#e8eef7}header{padding:28px 5vw;background:linear-gradient(120deg,#0f766e,#1d4ed8)}
+main{padding:20px 5vw;max-width:1100px;margin:auto}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:#131e33;border:1px solid #263650;border-radius:14px;padding:16px;margin:10px 0}.big{font-size:30px;font-weight:700}
+button{background:#14b8a6;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}textarea,input{padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;margin:4px;width:min(680px,92%)}
+pre{white-space:pre-wrap;word-break:break-word;background:#0f172a;padding:14px;border-radius:10px;max-height:420px;overflow:auto}
+.muted{color:#94a3b8}</style></head>
+<body><header><h1>AI Voice Call Centre</h1><p>Campaigns, priority queue + skill routing, compliance gates (DND / consent / calling hours), transcript QA and analytics. <b>Calls are simulated — no telephony, no audio.</b> Demo data is fictional.</p></header>
+<main><section class="cards" id="stats"></section>
+<h2>Analyse a transcript</h2>
+<textarea id="tx" rows="4">Agent: Hello, this is the demo team calling from Example Co. This call may be recorded with your consent.
+Customer: I was charged twice on my bill and I am frustrated.
+Agent: I am sorry, I understand. We will refund it. Anything else?
+Customer: Thank you, that resolved it.</textarea><br>
+<button id="analyseBtn">Analyse</button> <button id="routeBtn">Route next queued call</button>
+<pre id="out">Result appears here…</pre>
+<h2>Campaigns</h2><div id="campaigns"></div>
+<h2>Recent calls (simulated)</h2><div id="calls"></div>
+<h2>Analytics</h2><pre id="analytics"></pre></main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function j(u,o){const r=await fetch(u,o);return r.json()}
+async function init(){const a=await j('/api/analytics');
+ $('stats').innerHTML=[['Campaigns',a.campaigns],['Calls',a.calls],['Connect rate',(a.connect_rate*100).toFixed(1)+'%'],['AHT (sec)',a.avg_handle_time_sec],['Avg QA',a.avg_qa_score??'—'],['CSAT proxy',a.csat_proxy??'—'],['Queued',a.queued],['Compliance-blocked',a.blocked_compliance]]
+ .map(([k,v])=>`<div class="card"><div class="muted">${esc(k)}</div><div class="big">${esc(v)}</div></div>`).join('');
+ $('analytics').textContent=JSON.stringify(a,null,2);
+ const camps=await j('/api/campaigns');
+ $('campaigns').innerHTML=camps.map(c=>`<div class="card"><b>${esc(c.name)}</b> · ${esc(c.direction)} · skill ${esc(c.required_skill||'any')} · hours ${esc(c.calling_start_hour)}–${esc(c.calling_end_hour)} · ${esc(c.status)}</div>`).join('')||'<p class="muted">No campaigns — run with --seed-demo</p>';
+ const calls=await j('/api/calls');
+ $('calls').innerHTML=calls.slice(-12).reverse().map(c=>`<div class="card"><b>${esc(c.id)}</b> ${esc(c.contact_name)} · ${esc(c.status)}${c.outcome?' · '+esc(c.outcome):''}${c.analysis?' · QA '+esc(c.analysis.qa_score)+' · '+esc(c.analysis.sentiment)+' · '+esc(c.analysis.intent):''}${c.compliance_reasons&&c.compliance_reasons.length?'<br><span class="muted">blocked: '+esc(c.compliance_reasons.join(', '))+'</span>':''}</div>`).join('')||'<p class="muted">No calls yet</p>';}
+$('analyseBtn').addEventListener('click',async()=>{const r=await j('/api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transcript:$('tx').value})});$('out').textContent=JSON.stringify(r,null,2);});
+$('routeBtn').addEventListener('click',async()=>{const r=await j('/api/calls/route',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});$('out').textContent=JSON.stringify(r,null,2);init();});
+init();
+</script></body></html>
