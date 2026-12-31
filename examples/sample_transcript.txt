@@ -1,0 +1,4 @@
+Agent: Hello, this is the demo team calling from Example Co. This call may be recorded with your consent.
+Customer: I was charged twice on my bill and I am frustrated.
+Agent: I am sorry, I understand. We will refund the extra charge. Anything else?
+Customer: Thank you, that resolved it, great help.
